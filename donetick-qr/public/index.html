@@ -269,6 +269,18 @@
   <!-- Generate -->
   <div class="panel">
     <div class="panel-title">02 — Generate QR Codes</div>
+    <div class="form-grid" style="margin-bottom:1rem">
+      <div class="field">
+        <label>QR Code Type</label>
+        <select id="qrType">
+          <option value="direct">Direct Complete</option>
+          <option value="approval">Requires Approval</option>
+        </select>
+      </div>
+    </div>
+    <div id="approvalNote" style="display:none;font-size:0.78rem;color:var(--accent2);margin-bottom:1rem;padding:0.6rem 0.8rem;background:rgba(79,209,197,0.08);border-radius:8px;border:1px solid rgba(79,209,197,0.2);">
+      ⚠️ Approval QR codes will send a Pushover notification to the admin. The chore will only be marked complete after approval.
+    </div>
     <div class="btn-row">
       <button class="btn" onclick="generateQRs()">Generate QR Codes</button>
       <button class="btn btn-outline" onclick="window.print()">🖨 Print All</button>
@@ -372,18 +384,26 @@
       }
     }
 
+    const qrType = document.getElementById('qrType').value;
+
     const results = await Promise.all(pairs.map(async ({ chore, member }) => {
-      const res = await fetch(`/api/qr?chore=${chore.id}&user=${member.id}`);
+      const url = `/api/qr?chore=${chore.id}&user=${member.id}&type=${qrType}&choreName=${encodeURIComponent(chore.name)}&userName=${encodeURIComponent(member.name)}`;
+      const res = await fetch(url);
       const data = await res.json();
-      return { chore, member, qr: data.qr };
+      return { chore, member, qr: data.qr, type: qrType };
     }));
 
-    output.innerHTML = `<div class="qr-grid">${results.map(({ chore, member, qr }) => `
+    output.innerHTML = `<div class="qr-grid">${results.map(({ chore, member, qr, type }) => `
       <div class="qr-card">
         <img src="${qr}" alt="QR for ${chore.name} - ${member.name}" />
         <div class="qr-label">
           <div class="chore-name">${chore.name}</div>
           <div class="user-name">${member.name}</div>
+          <div style="margin-top:4px">
+            <span style="font-size:0.65rem;padding:2px 7px;border-radius:99px;background:${type === 'approval' ? 'rgba(79,209,197,0.15)' : 'rgba(124,106,247,0.15)'};color:${type === 'approval' ? '#4fd1c5' : '#7c6af7'}">
+              ${type === 'approval' ? '⏳ Approval' : '⚡ Direct'}
+            </span>
+          </div>
         </div>
         <a href="${qr}" download="qr-${chore.name}-${member.name}.png">
           <button class="btn btn-outline">↓ Download</button>
@@ -394,3 +414,4 @@
 </script>
 </body>
 </html>
+
