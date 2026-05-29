@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Donetick QR Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --surface: #18181f;
+      --surface2: #21212b;
+      --border: #2e2e3a;
+      --accent: #7c6af7;
+      --accent2: #4fd1c5;
+      --text: #e8e8f0;
+      --muted: #6b6b80;
+      --success: #4fd1c5;
+      --radius: 12px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    /* subtle grid background */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(124,106,247,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124,106,247,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    .container { max-width: 900px; margin: 0 auto; }
+
+    header {
+      display: flex; align-items: center; gap: 1rem;
+      margin-bottom: 2.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; flex-shrink: 0;
+    }
+
+    h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -0.02em; }
+    h1 span { color: var(--accent); }
+    .subtitle { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .panel-title {
+      font-size: 0.7rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 1rem;
+    }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 0.4rem; }
+
+    label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    select, input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      padding: 0.6rem 0.8rem;
+      outline: none;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+    select:focus, input:focus { border-color: var(--accent); }
+    select option { background: var(--surface2); color: var(--text); }
+    select option:checked {
+      background: var(--accent) !important;
+      color: white !important;
+    }
+
+    /* Custom multi-select list */
+    .custom-list {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 160px;
+      overflow-y: auto;
+      padding: 0.25rem;
+    }
+    .custom-list:focus-within { border-color: var(--accent); }
+    .custom-list-item {
+      display: flex; align-items: center; gap: 0.6rem;
+      padding: 0.45rem 0.6rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: var(--text);
+      user-select: none;
+      transition: background 0.15s;
+    }
+    .custom-list-item:hover { background: rgba(124,106,247,0.1); }
+    .custom-list-item.selected {
+      background: rgba(124,106,247,0.25);
+      color: white;
+    }
+    .custom-list-item .check {
+      width: 16px; height: 16px; border-radius: 4px;
+      border: 1.5px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 10px;
+      transition: all 0.15s;
+    }
+    .custom-list-item.selected .check {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 0.65rem 1.2rem;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); opacity: 1; }
+
+    .btn-row {
+      display: flex; gap: 0.75rem; flex-wrap: wrap;
+      margin-top: 1.25rem;
+    }
+
+    /* QR Grid */
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .qr-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex; flex-direction: column; align-items: center; gap: 0.75rem;
+      transition: border-color 0.2s;
+    }
+    .qr-card:hover { border-color: var(--accent); }
+
+    .qr-card img { width: 150px; height: 150px; border-radius: 8px; display: block; }
+
+    .qr-label { text-align: center; }
+    .qr-label .chore-name {
+      font-size: 0.9rem; font-weight: 600;
+      color: var(--text); margin-bottom: 2px;
+    }
+    .qr-label .user-name {
+      font-size: 0.75rem; color: var(--accent2);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .qr-card .btn { font-size: 0.78rem; padding: 0.4rem 0.8rem; width: 100%; justify-content: center; }
+
+    /* Status */
+    .status {
+      font-size: 0.8rem; font-family: 'DM Mono', monospace;
+      color: var(--muted); padding: 0.5rem 0;
+    }
+    .status.error { color: #f87171; }
+    .status.ok { color: var(--success); }
+
+    /* Empty state */
+    .empty {
+      text-align: center; padding: 3rem 1rem;
+      color: var(--muted); font-size: 0.85rem;
+    }
+    .empty .icon { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.4; }
+
+    /* Print styles */
+    @media print {
+      body { background: white; color: black; padding: 0; }
+      body::before { display: none; }
+      header, .panel:first-of-type, .btn-row { display: none; }
+      .qr-card {
+        break-inside: avoid;
+        border: 1px solid #ddd;
+        background: white;
+      }
+      .qr-label .chore-name { color: black; }
+      .qr-label .user-name { color: #555; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">✓</div>
+    <div>
+      <h1>Donetick <span>QR</span> Generator</h1>
+      <div class="subtitle">Generate scannable QR codes for chore completion</div>
+    </div>
+  </header>
+
+  <!-- Config -->
+  <div class="panel">
+    <div class="panel-title">01 — Load Data</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Chores</label>
+        <div class="custom-list" id="choreList"></div>
+      </div>
+      <div class="field">
+        <label>Members</label>
+        <div class="custom-list" id="memberList"></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="loadData()">⟳ Load from Donetick</button>
+      <button class="btn btn-outline" onclick="selectAll()">Select All</button>
+    </div>
+    <div id="loadStatus" class="status"></div>
+  </div>
+
+  <!-- Generate -->
+  <div class="panel">
+    <div class="panel-title">02 — Generate QR Codes</div>
+    <div class="btn-row">
+      <button class="btn" onclick="generateQRs()">Generate QR Codes</button>
+      <button class="btn btn-outline" onclick="window.print()">🖨 Print All</button>
+    </div>
+  </div>
+
+  <!-- Output -->
+  <div class="panel">
+    <div class="panel-title">03 — Your QR Codes</div>
+    <div id="qrOutput">
+      <div class="empty">
+        <div class="icon">⬜</div>
+        <div>Select chores and members, then click Generate</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let chores = [];
+  let members = [];
+
+  async function loadData() {
+    const status = document.getElementById('loadStatus');
+    status.textContent = 'Loading...';
+    status.className = 'status';
+
+    try {
+      const [choreRes, memberRes] = await Promise.all([
+        fetch('/api/chores'),
+        fetch('/api/members')
+      ]);
+      chores = await choreRes.json();
+      members = await memberRes.json();
+
+      console.log('Chores response:', chores);
+      console.log('Members response:', members);
+
+      if (chores.error) throw new Error('Chores: ' + chores.error);
+      if (members.error) throw new Error('Members: ' + members.error);
+      if (!Array.isArray(chores)) throw new Error('Unexpected chores format: ' + JSON.stringify(chores).slice(0, 100));
+      if (!Array.isArray(members)) throw new Error('Unexpected members format: ' + JSON.stringify(members).slice(0, 100));
+
+      renderList('choreList', chores.map(c => ({ id: c.id, name: c.name })));
+      renderList('memberList', members.map(m => ({
+        id: m.userId || m.id,
+        name: m.displayName || m.username || m.name
+      })));
+
+      status.textContent = `✓ Loaded ${chores.length} chores, ${members.length} members`;
+      status.className = 'status ok';
+    } catch (err) {
+      status.textContent = 'Error: ' + err.message;
+      status.className = 'status error';
+      console.error('Load error:', err);
+    }
+  }
+
+  function renderList(containerId, items) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = items.map(item => `
+      <div class="custom-list-item" data-id="${item.id}" data-name="${item.name}" onclick="toggleItem(this)">
+        <div class="check">✓</div>
+        <span>${item.name}</span>
+      </div>
+    `).join('');
+  }
+
+  function toggleItem(el) {
+    el.classList.toggle('selected');
+  }
+
+  function getSelected(containerId) {
+    return Array.from(document.querySelectorAll(`#${containerId} .custom-list-item.selected`))
+      .map(el => ({ id: el.dataset.id, name: el.dataset.name }));
+  }
+
+  function selectAll() {
+    ['choreList', 'memberList'].forEach(id => {
+      document.querySelectorAll(`#${id} .custom-list-item`).forEach(el => el.classList.add('selected'));
+    });
+  }
+
+  async function generateQRs() {
+    const selectedChores = getSelected('choreList');
+    const selectedMembers = getSelected('memberList');
+
+    if (!selectedChores.length || !selectedMembers.length) {
+      alert('Please select at least one chore and one member.');
+      return;
+    }
+
+    const output = document.getElementById('qrOutput');
+    output.innerHTML = '<div class="status">Generating QR codes...</div>';
+
+    const pairs = [];
+    for (const chore of selectedChores) {
+      for (const member of selectedMembers) {
+        pairs.push({ chore, member });
+      }
+    }
+
+    const results = await Promise.all(pairs.map(async ({ chore, member }) => {
+      const res = await fetch(`/api/qr?chore=${chore.id}&user=${member.id}`);
+      const data = await res.json();
+      return { chore, member, qr: data.qr };
+    }));
+
+    output.innerHTML = `<div class="qr-grid">${results.map(({ chore, member, qr }) => `
+      <div class="qr-card">
+        <img src="${qr}" alt="QR for ${chore.name} - ${member.name}" />
+        <div class="qr-label">
+          <div class="chore-name">${chore.name}</div>
+          <div class="user-name">${member.name}</div>
+        </div>
+        <a href="${qr}" download="qr-${chore.name}-${member.name}.png">
+          <button class="btn btn-outline">↓ Download</button>
+        </a>
+      </div>
+    `).join('')}</div>`;
+  }
+</script>
+</body>
+</html>

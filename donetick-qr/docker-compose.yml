@@ -1,0 +1,31 @@
+services:
+
+  # ── Your existing Donetick service ─────────────────────────────────────────
+  donetick:
+    image: donetick/donetick:latest
+    container_name: donetick
+    restart: unless-stopped
+    ports:
+      - "2021:2021"
+    volumes:
+      - donetick_data:/app/data
+    environment:
+      - DT_ENV=selfhosted
+
+  # ── QR code generator / chore completion proxy ─────────────────────────────
+  donetick-qr:
+    build: ./donetick-qr        # folder containing this project
+    container_name: donetick-qr
+    restart: unless-stopped
+    ports:
+      - "3000:3000"             # Admin UI: http://localhost:3000
+    environment:
+      - DONETICK_URL=http://donetick:2021   # internal Docker network name
+      - SECRET_KEY=your_api_token_here      # your Donetick API token
+      - BASE_URL=https://your-domain.com    # public URL QR codes will point to
+      - PORT=3000
+    depends_on:
+      - donetick
+
+volumes:
+  donetick_data:
