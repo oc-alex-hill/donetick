@@ -159,3 +159,4 @@ dist
 
 /data
 /config/selfhosted.yaml
+*.bak
